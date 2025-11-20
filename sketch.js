@@ -3,17 +3,16 @@ let spiderman; // background image
 let portal; // portal background image
 
 let state = "normal";       // "normal" or "portal"
-let lastStateChange = 0;    // 마지막 상태 전환 시점(frameCount)
+let lastStateChange = 0;    // frameCount at last state change
 
 let spider;
 let spiderX = 100;
 let spiderY = 100;
 let spiderSpeed = 3;
 
-// 등장인물들 각각의 필터를 저장할 배열
 let characterFilters = [];  
-let characters = [];         // 등장인물 정보
-let portalImgs = [];         // 포탈 상태에서 사용할 이미지들
+let characters = [];         // character names
+let portalImgs = [];         // images with portal effect
 
 function preload() {
   spiderman = loadImage("spidermanuniverse.png");
@@ -35,6 +34,7 @@ function setup() {
   filters = ["original", "gray", "dot", "mosaic", "threshold", "wave"];
   characters = ["miles", "peter", "noir", "gwen", "peni", "ham"];
 
+  // Images with channel shift for portal effect
   miles_portal = channelShiftFilter(miles, 10, -10, 5);
   peter_portal = channelShiftFilter(peter, 10, -10, 5);
   noir_portal = channelShiftFilter(noir, 10, -10, 5);
@@ -106,16 +106,15 @@ function draw() {
   if (state === "normal") {
     image(spiderman, 0, 0, width, height);
 
-    // 상태 진입 후 처음 그릴 때 필터 랜덤 재선택
+    // Randomly assign filters at the start of normal mode
     if (elapsed === 1) {
       assignRandomFilters();
     }
 
-    // 등장인물 렌더링 (각자 다른 필터)
+    // Character rendering with assigned filters
     for (let i = 0; i < characters.length; i++) {
   
       let charName = characters[i];
-      //let filterName = filters[i];   // 사전에 정해놓은 필터 이름
       let filterName = characterFilters[i];  // "gray" or "dot" or ...
 
       let filteredImg = precomputed[charName][filterName];
@@ -123,7 +122,7 @@ function draw() {
       image(filteredImg, 0, 0, width, height);
     }
     
-    // 10초 지나면 포탈 상태로 전환
+    // after 10 seconds, switch to portal mode
     if (elapsed > 180) { // 3 seconds
       state = "portal";
       lastStateChange = frameCount;
@@ -131,18 +130,18 @@ function draw() {
 
   }
 
-  // ===== PORTAL MODE (3초) =====
+  // ===== PORTAL MODE (3 seconds) =====
   else if (state === "portal") {
 
-    // 1) 포탈 배경
+    // portal background
     image(portal, 0, 0, width, height);
 
-    // 2) 모든 등장인물 channelShiftFilter 적용
+    // every character with portal effect
     for (let i = 0; i < characters.length; i++) {
       image(portalImgs[i], 0, 0, width, height);
     }
 
-    // 3초 지나면 다시 normal로 전환
+    // after 3 seconds, switch back to normal mode
     if (elapsed > 120) { // 2 seconds
       state = "normal";
       lastStateChange = frameCount;
@@ -165,13 +164,11 @@ function draw() {
     spiderY += spiderSpeed;
   }
   
-  // 화면 밖으로 나가지 않게 제한
+  // don't let spider go off screen
   spiderX = constrain(spiderX, 0, width - 50);
   spiderY = constrain(spiderY, 0, height - 50);
   
-  // 거미 그리기
-  // image(spider, spiderX, spiderY, 100, 100);
-
+  // draw spider
   let wobble = sin(frameCount * 0.2) * 5;
 
   if (state === "portal") {
@@ -184,7 +181,7 @@ function draw() {
   drawControls();
 }
 
-
+// Information box
 function drawControls() {
   push();
   
@@ -194,11 +191,11 @@ function drawControls() {
   rect(8, 8, 290, 46, 8);
   
   fill(0);
-  textFont(comicFont);   // 만화 폰트 적용
-  textSize(13);          // 작게
-  noStroke();            // stroke 제거
+  textFont(comicFont); // comic font
+  textSize(13);
+  noStroke();
 
-  text("USE THE ARROW KEYS TO MOVE YOUR SPIDER.", 15, 25);
+  text("USE THE ARROW KEYS TO MOVE YOUR SPIDER.", 15, 25); // uppercase letters
   text("BE CAREFUL, THE MULTIVERSE IS UNSTABLE!", 15, 45);
 
   pop();
@@ -212,20 +209,21 @@ function assignRandomFilters() {
   }
 }
 
+// Original filter (no change)
 function draworiginal(originalImg) {
   return originalImg;
 }
 
 
+// Gray filter
 function GrayFilter(originalImg) {
-  // 1. 원본 이미지와 동일한 크기의 새로운 이미지 생성
   let grayImg = createImage(originalImg.width, originalImg.height);
 
-  // 2. 원본 이미지의 픽셀 로딩
+  // load pixels for both images
   originalImg.loadPixels();
   grayImg.loadPixels();
 
-  // 3. 모든 픽셀 반복
+  // iterate through each pixel
   for (let y = 0; y < originalImg.height; y++) {
     for (let x = 0; x < originalImg.width; x++) {
 
@@ -238,22 +236,23 @@ function GrayFilter(originalImg) {
 
       let gray = (r + g + b) / 3;
 
-      // 새로운 이미지에 흑백 픽셀 저장
+      // set gray value to new image
       grayImg.pixels[idx]     = gray;
-      grayImg.pixels[idx + 1] = gray;
-      grayImg.pixels[idx + 2] = gray;
-      grayImg.pixels[idx + 3] = a;
+      grayImg.pixels[idx+1] = gray;
+      grayImg.pixels[idx+2] = gray;
+      grayImg.pixels[idx+3] = a;
     }
   }
 
-  // 4. 픽셀 수정 반영
+  // update pixels for new image
   grayImg.updatePixels();
 
-  // 5. 새로운 흑백 이미지 반환
+  // new gray image
   return grayImg;
 }
 
 
+// Dot filter
 function DotFilter(img, step = 10) {
   let gfx = createGraphics(img.width, img.height);
 
@@ -265,9 +264,9 @@ function DotFilter(img, step = 10) {
       let idx = (y * img.width + x) * 4;
 
       let r = img.pixels[idx];
-      let g = img.pixels[idx + 1];
-      let b = img.pixels[idx + 2];
-      let a = img.pixels[idx + 3];
+      let g = img.pixels[idx+1];
+      let b = img.pixels[idx+2];
+      let a = img.pixels[idx+3];
 
       if (a === 0) continue;
 
@@ -280,6 +279,7 @@ function DotFilter(img, step = 10) {
   return gfx;
 }
 
+// Mosaic filter
 function mosaicFilter(img, step = 10) {
   let newImg = createGraphics(img.width, img.height);
   img.loadPixels();
@@ -290,9 +290,9 @@ function mosaicFilter(img, step = 10) {
       let idx = (y * img.width + x) * 4;
 
       let r = img.pixels[idx];
-      let g = img.pixels[idx + 1];
-      let b = img.pixels[idx + 2];
-      let a = img.pixels[idx + 3];
+      let g = img.pixels[idx+1];
+      let b = img.pixels[idx+2];
+      let a = img.pixels[idx+3];
 
       if (a === 0) continue;
 
@@ -305,7 +305,7 @@ function mosaicFilter(img, step = 10) {
   return newImg;
 }
 
-
+// Threshold filter
 function thresholdFilter(img, threshold = 128) {
   let newImg = createImage(img.width, img.height);
 
@@ -322,16 +322,16 @@ function thresholdFilter(img, threshold = 128) {
     let value = brightness < threshold ? 0 : 255;
 
     newImg.pixels[i]     = value;
-    newImg.pixels[i + 1] = value;
-    newImg.pixels[i + 2] = value;
-    newImg.pixels[i + 3] = a;
+    newImg.pixels[i+1] = value;
+    newImg.pixels[i+2] = value;
+    newImg.pixels[i+3] = a;
   }
 
   newImg.updatePixels();
   return newImg;
 }
 
-
+// Wave filter
 function waveFilter(img, amplitude = 10, frequency = 0.05, speed = 0.05) {
   let newImg = createImage(img.width, img.height);
 
@@ -358,7 +358,7 @@ function waveFilter(img, amplitude = 10, frequency = 0.05, speed = 0.05) {
   return newImg;
 }
 
-
+// Channel Shift Filter (for portal effect)
 function channelShiftFilter(img, shiftR = 10, shiftG = -10, shiftB = 3) {
   let newImg = createImage(img.width, img.height);
 
